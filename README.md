@@ -30,9 +30,9 @@
 
 ## 快速开始（不想配环境）
 
-1. 到本仓库的 **Releases** 页面下载 `娜塔莎鼠标指针.exe`（免安装，约 35 MB），双击即可。
+1. 到本仓库的 **Releases** 页面下载 `NatashaCursor.exe`（免安装，约 35 MB），双击即可。
 2. 系统箭头变成粉色爱心箭头，娜塔莎蹲在右下角陪你。试试双击、右键、删个文件、打字，或者放着不动两三秒。
-3. 退出：按 **`Ctrl + Shift + Q`**（推荐，会自动恢复 Windows 原版箭头）；或双击 `恢复光标.exe`（程序异常崩溃时也能强制恢复）。
+3. 退出：按 **`Ctrl + Shift + Q`**（推荐，会自动恢复 Windows 原版箭头）；或双击 `RestoreCursor.exe`（程序异常崩溃时也能强制恢复）。
 
 > 首次运行若被 SmartScreen 拦截，点「更多信息」→「仍要运行」。
 > 全屏游戏里玩偶装饰可能不显示，但粉色箭头依然有效。
@@ -46,7 +46,7 @@
 
 ```bash
 # 依赖
-pip install pillow numpy
+pip install -r requirements.txt
 
 # 直接运行（会接管系统箭头，按 Ctrl+Shift+Q 退出并恢复）
 python natasha_cursor.py
@@ -103,7 +103,7 @@ push_to_github.bat       一键推送脚本（首次上传用）
 再把页面里的下载按钮指向 Release 附件地址，就能得到 `https://<你的用户名>.github.io/natasha-cursor/` 这样的永久下载页。
 
 Release 附件建议放这两个文件（单文件上限 2 GB，不计入仓库体积）：
-`娜塔莎鼠标指针.exe`、`恢复光标.exe`。
+`NatashaCursor.exe`、`RestoreCursor.exe`。
 
 ---
 
@@ -121,4 +121,4 @@ Release 附件建议放这两个文件（单文件上限 2 GB，不计入仓库�
 
 - 仅 Windows 10 / 11 64 位；部分全屏独占应用下装饰层不可见（光标本身仍生效）。
 - 修改 `menu_pos.txt` 后需重启程序才生效。
-- 若程序被强制结束导致箭头没还原，双击 `恢复光标.exe` 即可。
+- 若程序被强制结束导致箭头没还原，双击 `RestoreCursor.exe` 即可。
