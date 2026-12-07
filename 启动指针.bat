@@ -3,7 +3,7 @@ chcp 65001 >nul
 cd /d "%~dp0"
 echo 正在启动娜塔莎指针...
 echo 左键=么么哒  右键=哼哼  侧键=冲鸭/好耶
-echo 退出请按 Ctrl+Shift+Q 或双击「退出并恢复光标.bat」
+echo 退出请右键托盘图标，选择「退出并恢复光标」
 echo.
 
 set "PYEXE="

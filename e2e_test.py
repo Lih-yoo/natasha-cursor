@@ -84,16 +84,17 @@ def main():
     finally:
         if notepad and notepad.poll() is None:
             notepad.terminate()
-        for vk in (0x11, 0x10, 0x51):
-            key(vk, True)
-        for vk in (0x51, 0x10, 0x11):
-            key(vk, False)
+        hwnd = u32.FindWindowW("NatashaCursorClass", None)
+        if hwnd:
+            u32.PostMessageW(hwnd, 0x0010, 0, 0)  # WM_CLOSE
+            try:
+                p.wait(timeout=5)
+            except Exception:
+                pass
         time.sleep(0.6)
         if p.poll() is None:
             p.terminate()
             time.sleep(0.3)
-        restore = os.path.join(BASE, "dist", "恢复光标.exe")
-        subprocess.run([restore], timeout=20)
         print("程序已退出,光标已恢复")
 
 

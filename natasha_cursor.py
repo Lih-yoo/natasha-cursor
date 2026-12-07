@@ -7,7 +7,7 @@
 - 侧键 X1:冲鸭(蹦跳 + 星星)
 - 侧键 X2:好耶(蹦跳 + 彩色星星)
 
-退出: Ctrl + Shift + Q ,或双击 退出指针.bat
+退出: 右键托盘图标 -> 退出并恢复光标
 """
 import ctypes
 from ctypes import wintypes as wt
@@ -47,9 +47,6 @@ DUR         = 0.95    # 反馈动画时长(秒)
 FPS         = 60
 BUB_X, BUB_Y = 205, 92   # 气泡左上角(玩偶右侧)
 CLASS_NAME  = "NatashaCursorClass"
-HOTKEY_ID   = 1
-MOD_CONTROL, MOD_SHIFT = 0x0002, 0x0004
-VK_Q = 0x51
 
 # ---------- Win32 类型 ----------
 LRESULT = ctypes.c_ssize_t
@@ -117,7 +114,7 @@ class SHChangeNotifyEntry(ctypes.Structure):
 
 # ---------- 常量 ----------
 WM_LBUTTONDOWN, WM_RBUTTONDOWN, WM_XBUTTONDOWN = 0x0201, 0x0204, 0x020B
-WM_HOTKEY, WM_CLOSE, WM_DESTROY, WM_TIMER = 0x0312, 0x0010, 0x0002, 0x0113
+WM_CLOSE, WM_DESTROY, WM_TIMER = 0x0010, 0x0002, 0x0113
 WH_MOUSE_LL = 14
 WH_KEYBOARD_LL = 13
 HC_ACTION = 0
@@ -215,9 +212,6 @@ u32.DefWindowProcW.argtypes = [wt.HWND, wt.UINT, WPARAM, LPARAM]
 u32.DefWindowProcW.restype = LRESULT
 u32.ShowCursor.argtypes = [wt.BOOL]
 u32.ShowCursor.restype = ctypes.c_int
-u32.RegisterHotKey.argtypes = [wt.HWND, ctypes.c_int, wt.UINT, wt.UINT]
-u32.RegisterHotKey.restype = wt.BOOL
-u32.UnregisterHotKey.argtypes = [wt.HWND, ctypes.c_int]
 u32.FindWindowW.argtypes = [wt.LPCWSTR, wt.LPCWSTR]
 u32.FindWindowW.restype = wt.HWND
 g32.CreateCompatibleDC.argtypes = [wt.HDC]
@@ -296,10 +290,47 @@ sh32.SHChangeNotifyRegister.argtypes = [wt.HWND, ctypes.c_int, ctypes.c_long,
 sh32.SHChangeNotifyRegister.restype = wt.DWORD
 sh32.SHChangeNotifyDeregister.argtypes = [wt.DWORD]
 sh32.SHChangeNotifyDeregister.restype = wt.BOOL
+# 托盘图标 / 弹出菜单
+class NOTIFYICONDATAW(ctypes.Structure):
+    _fields_ = [
+        ("cbSize", wt.DWORD),
+        ("hWnd", wt.HWND),
+        ("uID", wt.UINT),
+        ("uFlags", wt.UINT),
+        ("uCallbackMessage", wt.UINT),
+        ("hIcon", ctypes.c_void_p),
+        ("szTip", wt.WCHAR * 128),
+        ("dwState", wt.DWORD),
+        ("dwStateMask", wt.DWORD),
+        ("szInfo", wt.WCHAR * 256),
+        ("uVersion", wt.UINT),
+        ("szInfoTitle", wt.WCHAR * 64),
+        ("dwInfoFlags", wt.DWORD),
+        ("guidItem", ctypes.c_ubyte * 16),
+        ("hBalloonIcon", ctypes.c_void_p),
+    ]
+sh32.Shell_NotifyIconW.argtypes = [wt.DWORD, ctypes.POINTER(NOTIFYICONDATAW)]
+sh32.Shell_NotifyIconW.restype = wt.BOOL
+u32.SetForegroundWindow.argtypes = [wt.HWND]
+u32.CreatePopupMenu.argtypes = []
+u32.CreatePopupMenu.restype = wt.HMENU
+u32.AppendMenuW.argtypes = [wt.HMENU, wt.UINT, ctypes.c_size_t, wt.LPCWSTR]
+u32.TrackPopupMenuEx.argtypes = [wt.HMENU, wt.UINT, ctypes.c_int, ctypes.c_int, wt.HWND, ctypes.c_void_p]
+u32.TrackPopupMenuEx.restype = ctypes.c_int
+u32.DestroyMenu.argtypes = [wt.HMENU]
 WM_SHNOTIFY = 0x0400 + 0x0100        # WM_USER + 256
 SHCNE_DELETE, SHCNE_RMDIR = 0x00000004, 0x00000010
 SHCNRF_SHELLLEVEL, SHCNRF_INTERRUPTLEVEL = 0x0002, 0x0001
 _shell_notify_id = 0
+
+# ---------- 托盘图标 / 退出 ----------
+WM_TRAYICON = 0x0400 + 0x0200
+NIM_ADD, NIM_MODIFY, NIM_DELETE = 0, 1, 2
+NIF_MESSAGE, NIF_ICON, NIF_TIP = 0x1, 0x2, 0x4
+WM_LBUTTONUP, WM_RBUTTONUP = 0x0202, 0x0205
+TPM_RIGHTBUTTON, TPM_RETURNCMD, TPM_NONOTIFY = 0x0002, 0x0100, 0x0080
+MF_STRING = 0x00000000
+TRAY_EXIT_ID = 1000
 
 # ---------- 资源 ----------
 @lru_cache(maxsize=64)
@@ -362,10 +393,12 @@ def wndproc(hwnd, msg, wparam, lparam):
         # 不去解析通知 payload(不同投递模式结构不同,解错可能读到野指针)
         _shell_delete_flag = True
         return 0
-    if msg == WM_CLOSE:
-        stop_evt.set()
+    if msg == WM_TRAYICON:
+        # 左键 / 右键点托盘图标都弹同一个菜单，里面只有“退出并恢复光标”
+        if lparam in (WM_LBUTTONUP, WM_RBUTTONUP):
+            _show_tray_menu(hwnd)
         return 0
-    if msg == WM_HOTKEY and wparam == HOTKEY_ID:
+    if msg == WM_CLOSE:
         stop_evt.set()
         return 0
     if msg == WM_DESTROY:
@@ -374,6 +407,59 @@ def wndproc(hwnd, msg, wparam, lparam):
     return u32.DefWindowProcW(hwnd, msg, wparam, lparam)
 
 wndproc_ref = WNDPROC(wndproc)
+
+# ---------- 托盘菜单 ----------
+_tray_icon = None
+_tray_hicon = None
+_tray_added = False
+
+def _show_tray_menu(hwnd):
+    menu = u32.CreatePopupMenu()
+    if not menu:
+        return
+    try:
+        u32.AppendMenuW(menu, MF_STRING, TRAY_EXIT_ID, "退出并恢复光标")
+        pt = POINT()
+        u32.GetCursorPos(ctypes.byref(pt))
+        u32.SetForegroundWindow(hwnd)
+        cmd = u32.TrackPopupMenuEx(menu,
+                                   TPM_RIGHTBUTTON | TPM_RETURNCMD | TPM_NONOTIFY,
+                                   pt.x, pt.y, hwnd, None)
+        if cmd == TRAY_EXIT_ID:
+            stop_evt.set()
+    finally:
+        u32.DestroyMenu(menu)
+
+def add_tray_icon(hwnd):
+    global _tray_icon, _tray_hicon, _tray_added
+    if _tray_added:
+        return
+    icon = u32.LoadCursorFromFileW(CUR_PATH)
+    if not icon:
+        return
+    nid = NOTIFYICONDATAW()
+    nid.cbSize = ctypes.sizeof(NOTIFYICONDATAW)
+    nid.hWnd = hwnd
+    nid.uID = 1
+    nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP
+    nid.uCallbackMessage = WM_TRAYICON
+    nid.hIcon = icon
+    nid.szTip = "娜塔莎指针：点击退出并恢复光标"
+    if sh32.Shell_NotifyIconW(NIM_ADD, ctypes.byref(nid)):
+        _tray_icon = nid
+        _tray_hicon = icon
+        _tray_added = True
+
+def remove_tray_icon():
+    global _tray_icon, _tray_hicon, _tray_added
+    if _tray_icon:
+        try:
+            sh32.Shell_NotifyIconW(NIM_DELETE, ctypes.byref(_tray_icon))
+        except Exception:
+            pass
+        _tray_icon = None
+        _tray_hicon = None
+        _tray_added = False
 
 # ---------- 绘图辅助 ----------
 def draw_heart(d, cx, cy, r, color, alpha):
@@ -1478,15 +1564,14 @@ def main():
     if not kb_hhook:
         print("SetKeyboardHook failed:", ctypes.get_last_error())
 
-    u32.RegisterHotKey(hwnd, HOTKEY_ID, MOD_CONTROL | MOD_SHIFT, VK_Q)
-
     apply_custom_cursor()
+    add_tray_icon(hwnd)
     t = threading.Thread(target=render_loop, args=(hwnd, hdc_screen, hdc_mem, bits, blend), daemon=True)
     t.start()
     ts = threading.Thread(target=scene_loop, daemon=True)
     ts.start()
 
-    print("娜塔莎指针已启动。左键/右键/侧键有不同反馈;Ctrl+Shift+Q 退出。")
+    print("娜塔莎指针已启动。左键/右键/侧键有不同反馈;托盘图标可退出。")
     msg = MSG()
     while not stop_evt.is_set():
         ret = u32.GetMessageW(ctypes.byref(msg), None, 0, 0)
@@ -1508,7 +1593,7 @@ def main():
         u32.UnhookWindowsHookEx(hhook)
     if kb_hhook:
         u32.UnhookWindowsHookEx(kb_hhook)
-    u32.UnregisterHotKey(hwnd, HOTKEY_ID)
+    remove_tray_icon()
     u32.DestroyWindow(hwnd)
     g32.DeleteObject(hbmp)
     g32.DeleteDC(hdc_mem)

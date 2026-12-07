@@ -6,7 +6,7 @@
 
 ![效果预览](site/preview.png)
 
-**当前版本：v1.9 菜单跟随文件版** · 仅支持 Windows 10 / 11 64 位 · 免安装 EXE 可直接运行
+**当前版本：v1.10 单文件托盘退出版** · 仅支持 Windows 10 / 11 64 位 · 免安装 EXE 可直接运行
 
 ---
 
@@ -32,7 +32,7 @@
 
 1. 到本仓库的 **Releases** 页面下载 `NatashaCursor.exe`（免安装，约 35 MB），双击即可。
 2. 系统箭头变成粉色爱心箭头，娜塔莎蹲在右下角陪你。试试双击、右键、删个文件、打字，或者放着不动两三秒。
-3. 退出：按 **`Ctrl + Shift + Q`**（推荐，会自动恢复 Windows 原版箭头）；或双击 `RestoreCursor.exe`（程序异常崩溃时也能强制恢复）。
+3. 退出：右键托盘图标 → **退出并恢复光标**。
 
 > 首次运行若被 SmartScreen 拦截，点「更多信息」→「仍要运行」。
 > 全屏游戏里玩偶装饰可能不显示，但粉色箭头依然有效。
@@ -48,7 +48,7 @@
 # 依赖
 pip install -r requirements.txt
 
-# 直接运行（会接管系统箭头，按 Ctrl+Shift+Q 退出并恢复）
+# 直接运行（会接管系统箭头，退出时自动恢复）
 python natasha_cursor.py
 
 # 打包成免安装 EXE
@@ -56,7 +56,7 @@ pip install pyinstaller
 python -m PyInstaller --noconfirm "娜塔莎鼠标指针.spec"
 ```
 
-产物在 `dist/`。`恢复光标.spec` 用于单独打包恢复工具。
+产物在 `dist/`，恢复光标功能已集成在主程序里，不再提供单独的恢复工具。
 `assets/` 里已经包含全部 9 张姿势图与 `.cur` 光标文件，打包时会被内嵌进 EXE，运行时不需要额外文件。
 
 ---
@@ -69,7 +69,6 @@ assets/                  Q 版形象、9 张姿势图、光标文件（见 LICEN
   poses/ poses2/          AI 生成的原始姿势图与抠图中间产物
 make_cursor.py           .cur 光标生成
 extract_*.py             抠图 / 姿势提取脚本
-restore_cursor.py        强制恢复 Windows 原版箭头的独立小工具
 e2e_test.py              端到端测试（右键落位、删除打飞、打字围观等）
 *.spec                   PyInstaller 打包配置
 release/                 源码分发包（含使用说明）
@@ -88,7 +87,7 @@ push_to_github.bat       一键推送脚本（首次上传用）
 
 - **分层透明窗口**：`WS_EX_LAYERED | TRANSPARENT | TOOLWINDOW | NOACTIVATE | TOPMOST`，用 `UpdateLayeredWindow` + GDI DIBSection + `BLENDFUNCTION` 逐帧合成 RGBA，鼠标完全穿透。
 - **输入捕获**：`WH_MOUSE_LL` / `WH_KEYBOARD_LL` 低级钩子区分左键、双击、右键、两个侧键；钩子内只置标志、不持锁，避免卡死。
-- **光标替换**：`SetSystemCursor` + `LoadCursorFromFileW` 换成粉色爱心箭头；`Ctrl+Shift+Q` 热键负责还原。
+- **光标替换**：`SetSystemCursor` + `LoadCursorFromFileW` 换成粉色爱心箭头；退出时自动恢复。
 - **右键菜单定位**：枚举 `#32768` 菜单窗口，`_menu_target()` 计算贴文件右侧 / 贴边翻转的落位，整段右键会话只 `SetWindowPos` 一次 —— 这是「零抖动」的关键；玩偶窗口用 `HWND_TOPMOST` 压在菜单之上但与菜单横向零重叠。
 - **删除检测**：`SHChangeNotifyRegister` + `SHQueryRecycleBinW` 异步低频轮询，配合 Delete 键标志，覆盖各种删除方式。
 - **打字围观**：`GetGUIThreadInfo` 取插入符位置，`ClientToScreen` 换算，逐字后退。
@@ -102,8 +101,8 @@ push_to_github.bat       一键推送脚本（首次上传用）
 建好本仓库后，可以在 **Settings → Pages → Deploy from a branch → main / root** 免费启用 GitHub Pages，
 再把页面里的下载按钮指向 Release 附件地址，就能得到 `https://<你的用户名>.github.io/natasha-cursor/` 这样的永久下载页。
 
-Release 附件建议放这两个文件（单文件上限 2 GB，不计入仓库体积）：
-`NatashaCursor.exe`、`RestoreCursor.exe`。
+Release 附件建议放这个文件（单文件上限 2 GB，不计入仓库体积）：
+`NatashaCursor.exe`。
 
 ---
 
@@ -121,4 +120,4 @@ Release 附件建议放这两个文件（单文件上限 2 GB，不计入仓库�
 
 - 仅 Windows 10 / 11 64 位；部分全屏独占应用下装饰层不可见（光标本身仍生效）。
 - 修改 `menu_pos.txt` 后需重启程序才生效。
-- 若程序被强制结束导致箭头没还原，双击 `RestoreCursor.exe` 即可。
+- 若程序被强制结束导致箭头没还原，重新启动一次并从托盘图标退出即可。
