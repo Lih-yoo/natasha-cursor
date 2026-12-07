@@ -1,0 +1,7 @@
+* text=auto
+
+*.png binary
+*.cur binary
+*.exe binary
+*.pkg binary
+*.pyz binary

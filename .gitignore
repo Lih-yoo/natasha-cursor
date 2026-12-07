@@ -1,0 +1,32 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# ---- PyInstaller 构建中间产物(可再生,不必上传) ----
+build/
+dist/
+*.toc
+*.pyz
+*.manifest
+*.spec.bak
+
+# ---- 编译好的 EXE / 整包(体积大且到处重复,改走 GitHub Releases 分发) ----
+*.exe
+release_exe/
+
+# ---- 打包好的下载包 ----
+*.pkg
+
+# ---- 端到端测试截图(含真实桌面画面,避免误传隐私) ----
+_e2e/
+
+# ---- 本地临时文件 / 编辑器 ----
+*.log
+*.bak
+*.old
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
